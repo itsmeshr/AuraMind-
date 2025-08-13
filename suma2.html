@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bubble Pop - Stress Buster</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: linear-gradient(135deg, #6e8efb, #a777e3);
+      font-family: 'Arial', sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      user-select: none;
+    }
+    
+    #game-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      transition: background 1s ease;
+    }
+    
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+    
+    .bubble::before {
+      content: '';
+      position: absolute;
+      top: 10%;
+      left: 10%;
+      width: 20%;
+      height: 20%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.5);
+    }
+    
+    .pop {
+      animation: pop 0.3s ease-out forwards;
+    }
+    
+    @keyframes pop {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.7; }
+      100% { transform: scale(0.1); opacity: 0; }
+    }
+    
+    .controls {
+      background-color: rgba(0, 0, 0, 0.3);
+      padding: 15px;
+      text-align: center;
+      color: white;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+      z-index: 10;
+      position: relative;
+    }
+    
+    .controls button {
+      background: rgba(255, 255, 255, 0.3);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 0 5px;
+      transition: all 0.2s ease;
+    }
+    
+    .controls button:hover {
+      background: rgba(255, 255, 255, 0.5);
+    }
+    
+    #score {
+      font-size: 24px;
+      font-weight: bold;
+      margin-right: 15px;
+      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+    }
+    
+    #affirmation {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 30px;
+      font-weight: bold;
+      opacity: 0;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.5s ease;
+      z-index: 5;
+    }
+    
+    .background-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="affirmation"></div>
+  </div>
+  
+  <div class="controls">
+    <span id="score">Score: 0</span>
+    <button id="more-bubbles">More Bubbles</button>
+    <button id="fewer-bubbles">Fewer Bubbles</button>
+    <button id="change-bg">Change Scene</button>
+  </div>
+
+  <script>
+    const gameContainer = document.getElementById('game-container');
+    const scoreDisplay = document.getElementById('score');
+    const affirmationDisplay = document.getElementById('affirmation');
+    const moreBubblesBtn = document.getElementById('more-bubbles');
+    const fewerBubblesBtn = document.getElementById('fewer-bubbles');
+    const changeBgBtn = document.getElementById('change-bg');
+    
+    let score = 0;
+    let bubbleInterval;
+    let bubbleRate = 1500; // New bubble every 1.5 seconds (slower)
+    let maxBubbles = 15;
+    let activeBubbles = 0;
+
+    const colors = [
+      '#FF61D8', '#BF5BFF', '#5B8CFF', '#5BFFBC', 
+      '#FF5B5B', '#FFDD5B', '#5BFFD9', '#61FF73'
+    ];
+    
+    // SVG backgrounds
+    const backgrounds = [
+      { 
+        name: "Forest",
+        svg: `<svg class="background-svg" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#87CEEB" />
+              <stop offset="100%" stop-color="#3498db" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="1000" height="600" fill="url(#skyGradient)" />
+          
+          <!-- Sun -->
+          <circle cx="800" cy="100" r="60" fill="#FFD700" />
+          
+          <!-- Mountains -->
+          <path d="M0,600 L0,400 L100,500 L200,350 L300,450 L400,330 L500,400 L600,350 L700,450 L800,370 L900,450 L1000,400 L1000,600 Z" fill="#2e4053" />
+          
+          <!-- Trees -->
+          <g>
+            <path d="M150,600 L150,450 L120,450 L150,420 L130,420 L150,400 L140,400 L160,370 L180,400 L170,400 L190,420 L170,420 L200,450 L170,450 L170,600 Z" fill="#228B22" />
+            <path d="M350,600 L350,460 L320,460 L350,430 L330,430 L350,410 L340,410 L360,380 L380,410 L370,410 L390,430 L370,430 L400,460 L370,460 L370,600 Z" fill="#228B22" />
+            <path d="M550,600 L550,480 L520,480 L550,450 L530,450 L550,430 L540,430 L560,400 L580,430 L570,430 L590,450 L570,450 L600,480 L570,480 L570,600 Z" fill="#228B22" />
+            <path d="M750,600 L750,470 L720,470 L750,440 L730,440 L750,420 L740,420 L760,390 L780,420 L770,420 L790,440 L770,440 L800,470 L770,470 L770,600 Z" fill="#228B22" />
+            <path d="M950,600 L950,490 L920,490 L950,460 L930,460 L950,440 L940,440 L960,410 L980,440 L970,440 L990,460 L970,460 L1000,490 L970,490 L970,600 Z" fill="#228B22" />
+          </g>
+          
+          <!-- Ground -->
+          <rect x="0" y="500" width="1000" height="100" fill="#3d5941" />
+        </svg>`,
+        color: "linear-gradient(180deg, rgba(76,175,80,0.2) 0%, rgba(27,94,32,0.4) 100%)"
+      },
+      { 
+        name: "Ocean",
+        svg: `<svg class="background-svg" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="oceanSkyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#87CEEB" />
+              <stop offset="100%" stop-color="#3498db" />
+            </linearGradient>
+            <linearGradient id="oceanWaterGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#2980b9" />
+              <stop offset="100%" stop-color="#1a5276" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Sky -->
+          <rect x="0" y="0" width="1000" height="600" fill="url(#oceanSkyGradient)" />
+          
+          <!-- Sun -->
+          <circle cx="700" cy="120" r="50" fill="#FFD700" />
+          
+          <!-- Clouds -->
+          <g fill="white" opacity="0.9">
+            <ellipse cx="150" cy="100" rx="50" ry="30" />
+            <ellipse cx="200" cy="110" rx="60" ry="30" />
+            <ellipse cx="250" cy="100" rx="50" ry="30" />
+            
+            <ellipse cx="550" cy="80" rx="60" ry="30" />
+            <ellipse cx="600" cy="90" rx="70" ry="30" />
+            <ellipse cx="650" cy="80" rx="60" ry="30" />
+            
+            <ellipse cx="850" cy="150" rx="50" ry="30" />
+            <ellipse cx="900" cy="160" rx="60" ry="30" />
+            <ellipse cx="950" cy="150" rx="50" ry="30" />
+          </g>
+          
+          <!-- Ocean -->
+          <rect x="0" y="300" width="1000" height="300" fill="url(#oceanWaterGradient)" />
+          
+          <!-- Waves -->
+          <path d="M0,300 C50,290 100,310 150,300 C200,290 250,310 300,300 C350,290 400,310 450,300 C500,290 550,310 600,300 C650,290 700,310 750,300 C800,290 850,310 900,300 C950,290 1000,310 1000,300 L1000,600 L0,600 Z" fill="#3498db" opacity="0.5" />
+          
+          <!-- Island -->
+          <path d="M650,300 C700,280 750,290 800,300 C780,330 680,330 650,300 Z" fill="#c19a6b" />
+          <path d="M700,300 L730,230 L760,300 Z" fill="#228B22" />
+          <path d="M680,300 L710,250 L740,300 Z" fill="#228B22" />
+        </svg>`,
+        color: "linear-gradient(180deg, rgba(33,150,243,0.2) 0%, rgba(13,71,161,0.4) 100%)"
+      },
+      { 
+        name: "Sunset",
+        svg: `<svg class="background-svg" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sunsetGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FF9500" />
+              <stop offset="33%" stop-color="#FF5722" />
+              <stop offset="66%" stop-color="#E91E63" />
+              <stop offset="100%" stop-color="#9C27B0" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Sky -->
+          <rect x="0" y="0" width="1000" height="600" fill="url(#sunsetGradient)" />
+          
+          <!-- Sun -->
+          <circle cx="500" cy="350" r="70" fill="#FF3D00" />
+          
+          <!-- Clouds -->
+          <g fill="#FFAB91" opacity="0.7">
+            <ellipse cx="200" cy="200" rx="80" ry="40" />
+            <ellipse cx="300" cy="220" rx="100" ry="40" />
+            <ellipse cx="400" cy="200" rx="80" ry="40" />
+            
+            <ellipse cx="700" cy="180" rx="80" ry="40" />
+            <ellipse cx="800" cy="200" rx="100" ry="40" />
+            <ellipse cx="900" cy="180" rx="80" ry="40" />
+          </g>
+          
+          <!-- Mountains -->
+          <path d="M0,600 L0,400 L100,500 L200,350 L300,450 L400,330 L500,400 L600,350 L700,450 L800,370 L900,450 L1000,400 L1000,600 Z" fill="#3E2723" />
+          
+          <!-- Ocean -->
+          <rect x="0" y="350" width="1000" height="250" fill="#7B1FA2" opacity="0.5" />
+          <path d="M0,350 C50,340 100,360 150,350 C200,340 250,360 300,350 C350,340 400,360 450,350 C500,340 550,360 600,350 C650,340 700,360 750,350 C800,340 850,360 900,350 C950,340 1000,360 1000,350 L1000,600 L0,600 Z" fill="#9C27B0" opacity="0.3" />
+        </svg>`,
+        color: "linear-gradient(180deg, rgba(255,152,0,0.2) 0%, rgba(230,81,0,0.4) 100%)"
+      },
+      { 
+        name: "Night Sky",
+        svg: `<svg class="background-svg" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="nightSkyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0D1B2A" />
+              <stop offset="100%" stop-color="#2C3E50" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Sky -->
+          <rect x="0" y="0" width="1000" height="600" fill="url(#nightSkyGradient)" />
+          
+          <!-- Moon -->
+          <circle cx="800" cy="100" r="60" fill="#ECEFF1" />
+          <circle cx="780" cy="80" r="50" fill="#0D1B2A" />
+          
+          <!-- Stars -->
+          <g fill="#ffffff">
+            <circle cx="120" cy="70" r="2" />
+            <circle cx="200" cy="150" r="1" />
+            <circle cx="280" cy="90" r="2" />
+            <circle cx="350" cy="170" r="1" />
+            <circle cx="450" cy="50" r="2" />
+            <circle cx="550" cy="150" r="1" />
+            <circle cx="650" cy="90" r="2" />
+            <circle cx="720" cy="180" r="1" />
+            <circle cx="900" cy="60" r="2" />
+            <circle cx="940" cy="140" r="1" />
+            <circle cx="150" cy="230" r="2" />
+            <circle cx="250" cy="290" r="1" />
+            <circle cx="350" cy="250" r="2" />
+            <circle cx="450" cy="220" r="1" />
+            <circle cx="550" cy="270" r="2" />
+            <circle cx="650" cy="200" r="1" />
+            <circle cx="750" cy="260" r="2" />
+            <circle cx="850" cy="230" r="1" />
+            <circle cx="950" cy="280" r="2" />
+          </g>
+          
+          <!-- Mountains -->
+          <path d="M0,600 L0,400 L100,500 L200,350 L300,450 L400,330 L500,400 L600,350 L700,450 L800,370 L900,450 L1000,400 L1000,600 Z" fill="#1A237E" />
+          
+          <!-- Trees -->
+          <g fill="#1A237E">
+            <path d="M150,600 L150,500 L120,500 L150,470 L130,470 L150,450 L140,450 L160,420 L180,450 L170,450 L190,470 L170,470 L200,500 L170,500 L170,600 Z" />
+            <path d="M350,600 L350,510 L320,510 L350,480 L330,480 L350,460 L340,460 L360,430 L380,460 L370,460 L390,480 L370,480 L400,510 L370,510 L370,600 Z" />
+            <path d="M550,600 L550,520 L520,520 L550,490 L530,490 L550,470 L540,470 L560,440 L580,470 L570,470 L590,490 L570,490 L600,520 L570,520 L570,600 Z" />
+            <path d="M750,600 L750,510 L720,510 L750,480 L730,480 L750,460 L740,460 L760,430 L780,460 L770,460 L790,480 L770,480 L800,510 L770,510 L770,600 Z" />
+            <path d="M950,600 L950,530 L920,530 L950,500 L930,500 L950,480 L940,480 L960,450 L980,480 L970,480 L990,500 L970,500 L1000,530 L970,530 L970,600 Z" />
+          </g>
+          
+          <!-- Lake reflection -->
+          <ellipse cx="500" cy="550" rx="300" ry="50" fill="#3F51B5" opacity="0.5" />
+        </svg>`,
+        color: "linear-gradient(180deg, rgba(63,81,181,0.2) 0%, rgba(26,35,126,0.4) 100%)"
+      },
+      { 
+        name: "Cherry Blossoms",
+        svg: `<svg class="background-svg" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cherryBgGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFCDD2" />
+              <stop offset="100%" stop-color="#F8BBD0" />
+            </linearGradient>
+          </defs>
+          
+          <!-- Sky -->
+          <rect x="0" y="0" width="1000" height="600" fill="url(#cherryBgGradient)" />
+          
+          <!-- Sun -->
+          <circle cx="850" cy="100" r="60" fill="#FFEB3B" opacity="0.8" />
+          
+          <!-- Clouds -->
+          <g fill="white" opacity="0.7">
+            <ellipse cx="150" cy="100" rx="50" ry="30" />
+            <ellipse cx="200" cy="110" rx="60" ry="30" />
+            <ellipse cx="250" cy="100" rx="50" ry="30" />
+            
+            <ellipse cx="650" cy="150" rx="50" ry="30" />
+            <ellipse cx="700" cy="160" rx="60" ry="30" />
+            <ellipse cx="750" cy="150" rx="50" ry="30" />
+          </g>
+          
+          <!-- Trees -->
+          <g>
+            <!-- Main tree -->
+            <path d="M500,600 L500,350 C500,350 450,450 400,350 C350,250 480,280 450,200 C420,120 500,150 500,150 C500,150 580,120 550,200 C520,280 650,250 600,350 C550,450 500,350 500,350 Z" fill="#7B1FA2" />
+            
+            <!-- Cherry blossoms -->
+            <g fill="#F06292">
+              <circle cx="450" cy="200" r="20" />
+              <circle cx="470" cy="180" r="15" />
+              <circle cx="430" cy="180" r="15" />
+              <circle cx="450" cy="160" r="15" />
+              
+              <circle cx="550" cy="200" r="20" />
+              <circle cx="570" cy="180" r="15" />
+              <circle cx="530" cy="180" r="15" />
+              <circle cx="550" cy="160" r="15" />
+              
+              <circle cx="400" cy="300" r="20" />
+              <circle cx="420" cy="280" r="15" />
+              <circle cx="380" cy="280" r="15" />
+              <circle cx="400" cy="260" r="15" />
+              
+              <circle cx="600" cy="300" r="20" />
+              <circle cx="620" cy="280" r="15" />
+              <circle cx="580" cy="280" r="15" />
+              <circle cx="600" cy="260" r="15" />
+              
+              <circle cx="500" cy="250" r="20" />
+              <circle cx="520" cy="230" r="15" />
+              <circle cx="480" cy="230" r="15" />
+              <circle cx="500" cy="210" r="15" />
+            </g>
+          </g>
+          
+          <!-- Falling petals -->
+          <g fill="#F06292" opacity="0.7">
+            <circle cx="150" cy="150" r="5" />
+            <circle cx="250" cy="250" r="4" />
+            <circle cx="350" cy="150" r="6" />
+            <circle cx="450" cy="350" r="5" />
+            <circle cx="550" cy="450" r="4" />
+            <circle cx="650" cy="250" r="6" />
+            <circle cx="750" cy="350" r="5" />
+            <circle cx="850" cy="150" r="4" />
+            <circle cx="950" cy="250" r="6" />
+            <circle cx="100" cy="350" r="5" />
+            <circle cx="200" cy="450" r="4" />
+            <circle cx="300" cy="200" r="6" />
+            <circle cx="400" cy="400" r="5" />
+            <circle cx="500" cy="100" r="4" />
+            <circle cx="600" cy="200" r="6" />
+            <circle cx="700" cy="400" r="5" />
+            <circle cx="800" cy="300" r="4" />
+            <circle cx="900" cy="350" r="6" />
+          </g>
+          
+          <!-- Ground -->
+          <rect x="0" y="500" width="1000" height="100" fill="#E1BEE7" />
+        </svg>`,
+        color: "linear-gradient(180deg, rgba(233,30,99,0.2) 0%, rgba(136,14,79,0.4) 100%)"
+      }
+    ];
+    
+    const affirmations = [
+      "You're doing great!",
+      "Take a deep breath",
+      "You matter",
+      "One step at a time",
+      "You are strong",
+      "Keep going",
+      "Peace begins within",
+      "You are enough"
+    ];
+    
+    const popSounds = [
+      new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAB9AP//'),
+      new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAB9AP//'),
+      new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAB9AP//')
+    ];
+    
+    let currentBgIndex = 0;
+    
+    // Apply initial background
+    updateBackground(0);
+    
+    function createBubble() {
+      if (activeBubbles >= maxBubbles) return;
+      
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      
+      // Random properties
+      const size = Math.random() * 70 + 30; // 30px to 100px
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const containerWidth = gameContainer.clientWidth;
+      const startX = Math.random() * containerWidth;
+      const duration = Math.random() * 10 + 7; // 7 to 17 seconds (much slower)
+      
+      // Apply styles
+      bubble.style.width = `${size}px`;
+      bubble.style.height = `${size}px`;
+      bubble.style.backgroundColor = color;
+      bubble.style.left = `${startX}px`;
+      bubble.style.bottom = `-${size}px`; // Start just below the visible area
+      bubble.style.zIndex = '2'; // Place above background
+      
+      // Add random horizontal movement
+      const randomX = (Math.random() - 0.5) * 300;
+      const endX = Math.max(0, Math.min(containerWidth - size, startX + randomX));
+      
+      // Create animation
+      const animation = bubble.animate([
+        { transform: `translate(0px, 0px)` },
+        { transform: `translate(${randomX}px, -${window.innerHeight + size * 2}px)` }
+      ], {
+        duration: duration * 1000,
+        easing: 'ease-in-out', // Smoother movement
+        fill: 'forwards'
+      });
+      
+      // Remove bubble when animation completes
+      animation.onfinish = () => {
+        if (bubble.parentNode === gameContainer) {
+          gameContainer.removeChild(bubble);
+          activeBubbles--;
+        }
+      };
+      
+      // Click event to pop
+      bubble.addEventListener('click', () => {
+        animation.cancel(); // Stop the animation
+        popBubble(bubble);
+      });
+      
+      gameContainer.appendChild(bubble);
+      activeBubbles++;
+    }
+    
+    function popBubble(bubble) {
+      if (bubble.classList.contains('pop')) return;
+      
+      bubble.classList.add('pop');
+      score++;
+      scoreDisplay.textContent = `Score: ${score}`;
+      
+      // Play pop sound
+      const sound = popSounds[Math.floor(Math.random() * popSounds.length)];
+      sound.currentTime = 0;
+      sound.play().catch(e => {});
+      
+      // Show affirmation every 5 points
+      if (score % 5 === 0) {
+        const affirmation = affirmations[Math.floor(Math.random() * affirmations.length)];
+        showAffirmation(affirmation);
+      }
+      
+      // Remove bubble after animation
+      setTimeout(() => {
+        if (bubble.parentNode === gameContainer) {
+          gameContainer.removeChild(bubble);
+          activeBubbles--;
+        }
+      }, 300);
+    }
+    
+    function showAffirmation(text) {
+      affirmationDisplay.textContent = text;
+      affirmationDisplay.style.opacity = '1';
+      setTimeout(() => {
+        affirmationDisplay.style.opacity = '0';
+      }, 2000);
+    }
+    
+    function updateBackground(index) {
+      const bg = backgrounds[index];
+      document.body.style.background = bg.color;
+      
+      // Remove any existing SVG background
+      const existingSvg = gameContainer.querySelector('.background-svg');
+      if (existingSvg) {
+        gameContainer.removeChild(existingSvg);
+      }
+      
+      // Add new SVG background
+      gameContainer.insertAdjacentHTML('afterbegin', bg.svg);
+      changeBgBtn.textContent = `Scene: ${bg.name}`;
+    }
+    
+    function startGame() {
+      // Clear any existing interval
+      clearInterval(bubbleInterval);
+      
+      // Start new bubble generation
+      bubbleInterval = setInterval(createBubble, bubbleRate);
+      
+      // Initial bubbles
+      for (let i = 0; i < 5; i++) {
+        setTimeout(createBubble, i * 500);
+      }
+    }
+    
+    // Controls
+    moreBubblesBtn.addEventListener('click', () => {
+      if (bubbleRate > 500) {
+        bubbleRate -= 300;
+        maxBubbles += 5;
+        startGame();
+      }
+    });
+    
+    fewerBubblesBtn.addEventListener('click', () => {
+      if (bubbleRate < 3000) {
+        bubbleRate += 300;
+        maxBubbles = Math.max(10, maxBubbles - 5);
+        startGame();
+      }
+    });
+    
+    changeBgBtn.addEventListener('click', () => {
+      currentBgIndex = (currentBgIndex + 1) % backgrounds.length;
+      updateBackground(currentBgIndex);
+    });
+    
+    // Start the game
+    startGame();
+    
+    // Handle window resize
+    window.addEventListener('resize', () => {
+      // No need to do anything special here for this game
+    });
+  </script>
+</body>
+</html>

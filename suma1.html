@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stress Relief Garden</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      touch-action: manipulation;
+    }
+    
+    .header {
+      color: #2E7D32;
+      text-align: center;
+      margin: 20px 0;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+    }
+    
+    .garden {
+      width: 100%;
+      height: 70vh;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .soil {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 20%;
+      background: linear-gradient(to bottom, #8B4513, #A0522D);
+      z-index: 1;
+    }
+    
+    .plant {
+      position: absolute;
+      bottom: 20%;
+      width: 100px;
+      height: 100px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      z-index: 2;
+    }
+    
+    .plant:hover {
+      transform: scale(1.05);
+    }
+    
+    .plant-stem {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 10px;
+      margin-left: -5px;
+      background-color: #4CAF50;
+      transform-origin: bottom center;
+    }
+    
+    .plant-flower {
+      position: absolute;
+      border-radius: 50%;
+      transform-origin: center center;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 15px;
+      margin-top: 20px;
+      z-index: 10;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 20px;
+      font-size: 16px;
+      color: white;
+      background-color: #4CAF50;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+    }
+    
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .rain {
+      position: absolute;
+      width: 2px;
+      background-color: rgba(30, 144, 255, 0.7);
+      z-index: 3;
+    }
+    
+    .stress-level {
+      margin-top: 10px;
+      font-size: 18px;
+      color: #333;
+    }
+    
+    .butterfly {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      z-index: 4;
+    }
+    
+    .butterfly-wing {
+      position: absolute;
+      width: 15px;
+      height: 20px;
+      border-radius: 80% 80% 0 0;
+    }
+    
+    .butterfly-wing.left {
+      left: 0;
+      transform-origin: right center;
+    }
+    
+    .butterfly-wing.right {
+      right: 0;
+      transform-origin: left center;
+    }
+    
+    .sun {
+      position: absolute;
+      top: 50px;
+      right: 50px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #FFEB3B, #FFC107);
+      box-shadow: 0 0 30px rgba(255, 235, 59, 0.7);
+      z-index: 0;
+    }
+
+    .cloud {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.9;
+      z-index: 0;
+    }
+    
+    .instructions {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background-color: rgba(255, 255, 255, 0.8);
+      padding: 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      max-width: 250px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Stress Relief Garden</h1>
+  </div>
+  
+  <div class="garden" id="garden">
+    <div class="soil"></div>
+    <div class="sun"></div>
+  </div>
+  
+  <div class="controls">
+    <button id="plantBtn">Plant Flower</button>
+    <button id="waterBtn">Water Garden</button>
+    <button id="butterflyBtn">Add Butterfly</button>
+    <button id="clearBtn">Clear Garden</button>
+  </div>
+  
+  <div class="stress-level">Stress Level: <span id="stressLevel">50</span>%</div>
+  
+  <div class="instructions">
+    <p><strong>How to play:</strong> Plant flowers, water them, and add butterflies to reduce your stress level. Each action makes your garden more beautiful and calming.</p>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const garden = document.getElementById('garden');
+      const plantBtn = document.getElementById('plantBtn');
+      const waterBtn = document.getElementById('waterBtn');
+      const butterflyBtn = document.getElementById('butterflyBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const stressLevelDisplay = document.getElementById('stressLevel');
+      
+      let stressLevel = 50;
+      let plants = [];
+      let butterflies = [];
+      
+      // Create clouds
+      createClouds();
+      
+      // Plant flower
+      plantBtn.addEventListener('click', function() {
+        createPlant();
+        reduceStress(5);
+      });
+      
+      // Water garden
+      waterBtn.addEventListener('click', function() {
+        createRain();
+        makeFlowersGrow();
+        reduceStress(3);
+      });
+      
+      // Add butterfly
+      butterflyBtn.addEventListener('click', function() {
+        createButterfly();
+        reduceStress(7);
+      });
+      
+      // Clear garden
+      clearBtn.addEventListener('click', function() {
+        clearGarden();
+      });
+      
+      // Create a plant
+      function createPlant() {
+        const plant = document.createElement('div');
+        plant.className = 'plant';
+        const xPos = Math.random() * (garden.offsetWidth - 100);
+        plant.style.left = xPos + 'px';
+        
+        // Create stem
+        const stem = document.createElement('div');
+        stem.className = 'plant-stem';
+        stem.style.height = Math.floor(Math.random() * 30 + 50) + 'px';
+        plant.appendChild(stem);
+        
+        // Create flower with random color
+        const flower = document.createElement('div');
+        flower.className = 'plant-flower';
+        
+        const colors = ['#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE', '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE', '#B2FF59', '#EEFF41', '#FFFF00', '#FFD740', '#FFAB40', '#FF6E40'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        
+        flower.style.width = Math.floor(Math.random() * 20 + 30) + 'px';
+        flower.style.height = flower.style.width;
+        flower.style.backgroundColor = color;
+        flower.style.top = '-' + flower.style.height;
+        flower.style.left = '50%';
+        flower.style.marginLeft = '-' + (parseInt(flower.style.width)/2) + 'px';
+        
+        plant.appendChild(flower);
+        garden.appendChild(plant);
+        
+        plants.push({
+          element: plant,
+          stem: stem,
+          flower: flower,
+          growthStage: 1,
+          maxHeight: Math.floor(Math.random() * 50 + 80)
+        });
+        
+        // Add wiggle animation
+        wigglePlant(plant);
+        
+        // Add click event to each plant
+        plant.addEventListener('click', function() {
+          this.style.transform = 'scale(1.2)';
+          setTimeout(() => {
+            this.style.transform = 'scale(1)';
+          }, 300);
+          reduceStress(2);
+        });
+      }
+      
+      // Make flowers grow when watered
+      function makeFlowersGrow() {
+        plants.forEach(plant => {
+          if (parseInt(plant.stem.style.height) < plant.maxHeight) {
+            let currentHeight = parseInt(plant.stem.style.height);
+            let newHeight = Math.min(currentHeight + 10, plant.maxHeight);
+            
+            // Animate growth
+            animateGrowth(plant.stem, currentHeight, newHeight);
+            
+            // Scale flower slightly
+            const currentFlowerSize = parseInt(plant.flower.style.width);
+            plant.flower.style.width = (currentFlowerSize * 1.1) + 'px';
+            plant.flower.style.height = plant.flower.style.width;
+            plant.flower.style.marginLeft = '-' + (parseInt(plant.flower.style.width)/2) + 'px';
+            
+            // Subtle color change to make it look vibrant
+            plant.flower.style.filter = 'saturate(1.2)';
+          }
+        });
+      }
+      
+      // Animate plant growth
+      function animateGrowth(element, start, end) {
+        const duration = 1000; // 1 second
+        const startTime = performance.now();
+        
+        function updateGrowth(currentTime) {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          
+          const currentHeight = start + (end - start) * progress;
+          element.style.height = currentHeight + 'px';
+          
+          if (progress < 1) {
+            requestAnimationFrame(updateGrowth);
+          }
+        }
+        
+        requestAnimationFrame(updateGrowth);
+      }
+      
+      // Create rain effect
+      function createRain() {
+        for (let i = 0; i < 50; i++) {
+          setTimeout(() => {
+            const drop = document.createElement('div');
+            drop.className = 'rain';
+            drop.style.left = Math.random() * garden.offsetWidth + 'px';
+            drop.style.top = '-10px';
+            drop.style.height = Math.random() * 10 + 15 + 'px';
+            garden.appendChild(drop);
+            
+            // Animate rain drop
+            animateRain(drop);
+          }, i * 50);
+        }
+      }
+      
+      // Animate rain drop falling
+      function animateRain(drop) {
+        const duration = Math.random() * 1000 + 1000; // 1-2 seconds
+        const startTime = performance.now();
+        const startY = parseInt(drop.style.top);
+        const endY = garden.offsetHeight * 0.8; // Stop at soil level
+        
+        function updateRain(currentTime) {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          
+          const currentY = startY + (endY - startY) * progress;
+          drop.style.top = currentY + 'px';
+          
+          if (progress < 1) {
+            requestAnimationFrame(updateRain);
+          } else {
+            // Remove rain drop after animation
+            drop.remove();
+          }
+        }
+        
+        requestAnimationFrame(updateRain);
+      }
+      
+      // Create butterfly
+      function createButterfly() {
+        const butterfly = document.createElement('div');
+        butterfly.className = 'butterfly';
+        
+        // Random position
+        const xPos = Math.random() * (garden.offsetWidth - 30);
+        const yPos = Math.random() * (garden.offsetHeight * 0.6) + 50;
+        butterfly.style.left = xPos + 'px';
+        butterfly.style.top = yPos + 'px';
+        
+        // Create wings
+        const leftWing = document.createElement('div');
+        leftWing.className = 'butterfly-wing left';
+        const rightWing = document.createElement('div');
+        rightWing.className = 'butterfly-wing right';
+        
+        // Random butterfly color
+        const colors = ['#FF9800', '#F44336', '#9C27B0', '#3F51B5', '#2196F3', '#009688', '#8BC34A', '#FFEB3B'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        
+        leftWing.style.backgroundColor = color;
+        rightWing.style.backgroundColor = color;
+        
+        butterfly.appendChild(leftWing);
+        butterfly.appendChild(rightWing);
+        garden.appendChild(butterfly);
+        
+        butterflies.push(butterfly);
+        
+        // Animate butterfly wings and movement
+        animateButterfly(butterfly, leftWing, rightWing);
+      }
+      
+      // Animate butterfly wings and movement
+      function animateButterfly(butterfly, leftWing, rightWing) {
+        let flapDirection = 1;
+        let flapAngle = 0;
+        
+        // Random movement parameters
+        const speed = Math.random() * 1 + 0.5;
+        const direction = Math.random() * Math.PI * 2;
+        let xMove = Math.cos(direction) * speed;
+        let yMove = Math.sin(direction) * speed;
+        let xPos = parseFloat(butterfly.style.left);
+        let yPos = parseFloat(butterfly.style.top);
+        let changeDirectionTime = performance.now() + Math.random() * 3000 + 2000;
+        
+        function updateButterfly(currentTime) {
+          // Flap wings
+          flapAngle += 0.1 * flapDirection;
+          if (flapAngle > 0.7 || flapAngle < -0.2) {
+            flapDirection *= -1;
+          }
+          
+          leftWing.style.transform = `rotateY(${-flapAngle * 30}deg)`;
+          rightWing.style.transform = `rotateY(${flapAngle * 30}deg)`;
+          
+          // Move butterfly
+          xPos += xMove;
+          yPos += yMove;
+          
+          // Bounce off garden edges
+          if (xPos < 0 || xPos > garden.offsetWidth - 30) {
+            xMove *= -1;
+            xPos = Math.max(0, Math.min(xPos, garden.offsetWidth - 30));
+          }
+          
+          if (yPos < 0 || yPos > garden.offsetHeight * 0.7) {
+            yMove *= -1;
+            yPos = Math.max(0, Math.min(yPos, garden.offsetHeight * 0.7));
+          }
+          
+          butterfly.style.left = xPos + 'px';
+          butterfly.style.top = yPos + 'px';
+          
+          // Change direction occasionally
+          if (currentTime > changeDirectionTime) {
+            const newDirection = Math.random() * Math.PI * 2;
+            xMove = Math.cos(newDirection) * speed;
+            yMove = Math.sin(newDirection) * speed;
+            changeDirectionTime = currentTime + Math.random() * 3000 + 2000;
+          }
+          
+          // Continue animation
+          requestAnimationFrame(updateButterfly);
+        }
+        
+        requestAnimationFrame(updateButterfly);
+      }
+      
+      // Create clouds in background
+      function createClouds() {
+        for (let i = 0; i < 5; i++) {
+          const cloud = document.createElement('div');
+          cloud.className = 'cloud';
+          
+          // Random position
+          const xPos = Math.random() * garden.offsetWidth;
+          const yPos = Math.random() * (garden.offsetHeight * 0.3) + 20;
+          cloud.style.left = xPos + 'px';
+          cloud.style.top = yPos + 'px';
+          
+          // Random size
+          const size = Math.random() * 50 + 50;
+          cloud.style.width = size + 'px';
+          cloud.style.height = size / 2 + 'px';
+          
+          garden.appendChild(cloud);
+          
+          // Create cloud parts to make it fluffy
+          for (let j = 0; j < 5; j++) {
+            const cloudPart = document.createElement('div');
+            cloudPart.className = 'cloud';
+            
+            // Random position around main cloud
+            const partXPos = Math.random() * size * 0.8 - size * 0.4;
+            const partYPos = Math.random() * size * 0.4 - size * 0.2;
+            cloudPart.style.left = partXPos + 'px';
+            cloudPart.style.top = partYPos + 'px';
+            
+            // Random size
+            const partSize = Math.random() * 30 + size * 0.6;
+            cloudPart.style.width = partSize + 'px';
+            cloudPart.style.height = partSize + 'px';
+            
+            cloud.appendChild(cloudPart);
+          }
+          
+          // Animate cloud movement
+          animateCloud(cloud);
+        }
+      }
+      
+      // Animate cloud movement
+      function animateCloud(cloud) {
+        const speed = Math.random() * 0.5 + 0.1;
+        let xPos = parseFloat(cloud.style.left);
+        
+        function updateCloud() {
+          xPos += speed;
+          
+          // Loop clouds around the screen
+          if (xPos > garden.offsetWidth + 100) {
+            xPos = -100;
+          }
+          
+          cloud.style.left = xPos + 'px';
+          
+          // Continue cloud animation
+          requestAnimationFrame(updateCloud);
+        }
+        
+        requestAnimationFrame(updateCloud);
+      }
+      
+      // Wiggle plant animation
+      function wigglePlant(plant) {
+        const speed = Math.random() * 2 + 1;
+        const intensity = Math.random() * 3 + 1;
+        let angle = 0;
+        
+        function updateWiggle() {
+          angle += 0.02 * speed;
+          const wiggle = Math.sin(angle) * intensity;
+          plant.style.transform = `rotate(${wiggle}deg)`;
+          
+          requestAnimationFrame(updateWiggle);
+        }
+        
+        requestAnimationFrame(updateWiggle);
+      }
+      
+      // Clear garden
+      function clearGarden() {
+        plants.forEach(plant => {
+          plant.element.remove();
+        });
+        plants = [];
+        
+        butterflies.forEach(butterfly => {
+          butterfly.remove();
+        });
+        butterflies = [];
+        
+        const raindrops = document.querySelectorAll('.rain');
+        raindrops.forEach(drop => {
+          drop.remove();
+        });
+        
+        // Reset stress level
+        stressLevel = 50;
+        updateStressDisplay();
+      }
+      
+      // Reduce stress level
+      function reduceStress(amount) {
+        stressLevel = Math.max(0, stressLevel - amount);
+        updateStressDisplay();
+        
+        // Visual feedback
+        stressLevelDisplay.style.color = '#4CAF50';
+        setTimeout(() => {
+          stressLevelDisplay.style.color = '#333';
+        }, 500);
+        
+        // Congratulate on zero stress
+        if (stressLevel === 0) {
+          setTimeout(() => {
+            alert('Amazing! Your stress is gone. Take a deep breath and enjoy your beautiful garden!');
+            stressLevel = 10;
+            updateStressDisplay();
+          }, 300);
+        }
+      }
+      
+      // Update stress level display
+      function updateStressDisplay() {
+        stressLevelDisplay.textContent = stressLevel;
+        
+        // Change color based on stress level
+        if (stressLevel < 20) {
+          stressLevelDisplay.style.color = '#4CAF50'; // Green
+        } else if (stressLevel < 50) {
+          stressLevelDisplay.style.color = '#FF9800'; // Orange
+        } else {
+          stressLevelDisplay.style.color = '#F44336'; // Red
+        }
+      }
+    });
+  </script>
+</body>
+</html>

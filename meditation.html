@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Aura Mind – Assessment</title>
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='styles.css') }}"
+  />
+</head>
+<body>
+  <div class="container">
+    <div class="particles-container" id="particles"></div>
+
+    <div class="status-text">
+      <span class="status-indicator"></span> Assessment in progress
+    </div>
+
+    <div class="content">
+      <h1>Mental Wellness Assessment</h1>
+      <p class="subtitle">
+        Over the past 2 weeks, how often have you been bothered by any of the
+        following problems?
+      </p>
+
+      <div class="progress-container">
+        <div class="progress-bar" id="progress"></div>
+      </div>
+
+      <div class="question-container" id="question-container">
+        <!-- JS will insert PHQ‑9 questions here -->
+      </div>
+
+      <div class="result-container" id="result-container">
+        <div class="result-icon">✨</div>
+        <h2 class="result-title">Your Assessment Results</h2>
+        <p class="result-desc">
+          Thank you for completing the assessment. Here's a summary of your
+          results:
+        </p>
+        <div class="result-score" id="result-score"></div>
+        <p class="result-desc">
+          Based on your responses, here's a personalized plan for you:
+        </p>
+        <div id="result-details"></div>
+        <div class="actions">
+          <button class="btn" id="start-program">
+            Start Your Program →
+          </button>
+        </div>
+      </div>
+
+      <div class="actions" id="actions-container">
+        <button class="btn btn-outline" id="prev-btn" disabled>← Previous</button>
+        <button class="btn" id="next-btn" disabled>Next →</button>
+      </div>
+    </div>
+
+    <div class="footer">© 2025 Aura Mind • Elevate Your Consciousness</div>
+  </div>
+  <script src="{{ url_for('static', filename='scripts.js') }}"></script>
+</body>
+</html>

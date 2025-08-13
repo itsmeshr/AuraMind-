@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Mind</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="particles-container" id="particles"></div>
+        <div class="mind-scanner"></div>
+        <div class="pulsating-circle"></div>
+        
+        <div class="menu">
+            <div class="menu-icon">☰</div>
+        </div>
+        
+        <div class="content">
+            <h1>AURA MIND</h1>
+            <p>Discover the harmony between technology and mindfulness...</p>
+            <a href="/meditation">
+                <button class="cta-button" id="start-journey"><span class="meditation-icon">✨</span> Begin Your Journey</button>
+            </a>
+        </div>
+        
+        <div class="mood-tracker">
+            <div class="mood" id="mood-happy">😊</div>
+            <div class="mood" id="mood-calm">😌</div>
+            <div class="mood" id="mood-neutral">😐</div>
+            <div class="mood" id="mood-sad">😔</div>
+            <div class="mood" id="mood-stressed">😫</div>
+        </div>
+        
+        <div class="footer">
+            © 2025 Aura Mind • Elevate Your Consciousness
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
